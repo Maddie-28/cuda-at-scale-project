@@ -1,0 +1,51 @@
+CUDA Device [0]: NVIDIA GeForce RTX 4050 Laptop GPU (SM 8.9, 20 SMs, 5.69 GiB VRAM)
+CUDA Driver: 13.5 | CUDA Runtime: 12.4 | NPP: 12.2.5
+
+Discovered 142 images under 'data'.
+Configuration: mode=full, gauss=5x5, streams=4, angle=0 deg
+Loaded 142 images (87 standard <=512px, 55 large >=1024px) in 710.05 ms.
+
+=== GPU Batch Processing Summary ===
+  Images Processed : 142
+  Total Pixels     : 82.77 MP
+  GPU Wall Time    : 155.79 ms
+  Sum Stream Time  : 56.06 ms
+  GPU Throughput   : 531.31 MP/s
+
+Running single-threaded CPU reference benchmark...
+=== CPU vs GPU Benchmark ===
+  CPU Images       : 142
+  CPU Wall Time    : 5506.40 ms
+  CPU Throughput   : 15.03 MP/s
+  GPU Speedup      : 35.34x
+
+Saved per-image telemetry CSV: results/metrics.csv
+Saved 12 visual sample output(s) to 'results/samples'.
+Disk Save Time   : 5674.68 ms
+
+[run.sh] Running numerical accuracy verification (--verify)...
+CUDA Device [0]: NVIDIA GeForce RTX 4050 Laptop GPU (SM 8.9, 20 SMs, 5.69 GiB VRAM)
+CUDA Driver: 13.5 | CUDA Runtime: 12.4 | NPP: 12.2.5
+
+Discovered 142 images under 'data'.
+Configuration: mode=full, gauss=5x5, streams=4, angle=0 deg
+Loaded 142 images (87 standard <=512px, 55 large >=1024px) in 659.37 ms.
+
+=== GPU Batch Processing Summary ===
+  Images Processed : 142
+  Total Pixels     : 82.77 MP
+  GPU Wall Time    : 444.58 ms
+  Sum Stream Time  : 59.27 ms
+  GPU Throughput   : 186.18 MP/s
+
+Running single-threaded CPU reference benchmark...
+=== CPU vs GPU Benchmark ===
+  CPU Images       : 142
+  CPU Wall Time    : 5032.61 ms
+  CPU Throughput   : 16.45 MP/s
+  GPU Speedup      : 11.32x
+  Verification MAE : 1.7793 (0..255 scale)
+  Min PSNR         : 28.56 dB
+
+Saved per-image telemetry CSV: results/verify_metrics.csv
+Disk Save Time   : 0.57 ms

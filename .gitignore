@@ -4,3 +4,8 @@
 *.ptx
 *.cubin
 *.fatbin
+*.o
+build/
+bin/cuda_batch_processor
+data/sipi/
+*.tar.gz

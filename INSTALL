@@ -1,0 +1,52 @@
+# Installation Guide
+
+## Prerequisites
+
+- **NVIDIA GPU** with Compute Capability 7.0+ (Volta, Turing, Ampere, Ada Lovelace)
+- **NVIDIA CUDA Toolkit** (11.x or 12.x) including `nvcc` and **NVIDIA Performance Primitives (NPP)** (`libnppc`, `libnppif`, `libnppig`, `libnppidei`)
+- **C++17 Compiler** (`g++` 9+ or `clang++`)
+- **FreeImage** development headers and library (`libfreeimage-dev`)
+- **GNU Make**, `curl`, and `tar`
+
+## Installing Dependencies
+
+### Ubuntu / Debian
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential nvidia-cuda-toolkit libfreeimage-dev curl tar
+```
+*(If using NVIDIA's official CUDA repository `/usr/local/cuda`, ensure `/usr/local/cuda/bin` is on `PATH` and `/usr/local/cuda/lib64` is on `LD_LIBRARY_PATH`.)*
+
+### RHEL / Rocky Linux / Fedora
+```bash
+sudo dnf install -y gcc-c++ make freeimage-devel curl tar
+# Install CUDA Toolkit from NVIDIA developer repository
+```
+
+### macOS (Legacy CUDA Only)
+Modern macOS systems do not support NVIDIA CUDA. Run on Linux or a cloud GPU lab environment (e.g., Coursera GPU Lab, AWS EC2 G4/G5, Google Colab).
+
+## Building the Project
+
+```bash
+git clone <your-repo-url>
+cd cuda-at-scale-project
+make -j$(nproc)
+```
+
+To compile only for your local GPU architecture for faster builds:
+```bash
+make GENCODE="-arch=native" -j$(nproc)
+```
+
+## Downloading the Dataset & Running
+
+```bash
+./scripts/download_data.sh
+./run.sh
+```
+
+Or run the binary directly with custom CLI flags:
+```bash
+./bin/cuda_batch_processor --help
+```

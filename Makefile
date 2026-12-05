@@ -1,63 +1,66 @@
 ################################################################################
-# Copyright (c) 2019, NVIDIA CORPORATION. All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions
-# are met:
-#  * Redistributions of source code must retain the above copyright
-#    notice, this list of conditions and the following disclaimer.
-#  * Redistributions in binary form must reproduce the above copyright
-#    notice, this list of conditions and the following disclaimer in the
-#    documentation and/or other materials provided with the distribution.
-#  * Neither the name of NVIDIA CORPORATION nor the names of its
-#    contributors may be used to endorse or promote products derived
-#    from this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
-# EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-# PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
-# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-# PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-# OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
-################################################################################
-#
-# Makefile project only supported on Mac OS X and Linux Platforms)
-#
+# Makefile for CUDA at Scale Batch Image Processing Pipeline
 ################################################################################
 
-# Define the compiler and flags
-NVCC = /usr/local/cuda/bin/nvcc
-CXX = g++
-CXXFLAGS = -std=c++11 -I/usr/local/cuda/include -Iinclude
-LDFLAGS = -L/usr/local/cuda/lib64 -lcudart -lnppc -lnppial -lnppicc -lnppidei -lnppif -lnppig -lnppim -lnppist -lnppisu -lnppitc
+NVCC ?= $(shell command -v nvcc 2>/dev/null || echo /usr/local/cuda/bin/nvcc)
+CXX  ?= g++
 
-# Define directories
-SRC_DIR = src
-BIN_DIR = bin
-DATA_DIR = data
-LIB_DIR = lib
+CUDA_HOME ?= /usr/local/cuda
+CUDA_INC  := $(if $(wildcard $(CUDA_HOME)/include),-I$(CUDA_HOME)/include,)
+CUDA_LIB  := $(if $(wildcard $(CUDA_HOME)/lib64),-L$(CUDA_HOME)/lib64,)
 
-# Define the default rule
+# Portable multi-architecture PTX/CUBIN targets (Volta through Ada Lovelace)
+GENCODE ?= -gencode arch=compute_70,code=sm_70 \
+           -gencode arch=compute_75,code=sm_75 \
+           -gencode arch=compute_80,code=sm_80 \
+           -gencode arch=compute_86,code=sm_86 \
+           -gencode arch=compute_89,code=sm_89 \
+           -gencode arch=compute_89,code=compute_89
+
+CXXFLAGS  := -std=c++17 -O3 -Wall -Wextra -Iinclude $(CUDA_INC)
+NVCCFLAGS := -std=c++17 -O3 $(GENCODE) -Iinclude $(CUDA_INC) -Xcompiler "-Wall -Wextra"
+LDFLAGS   := $(CUDA_LIB) -lcudart -lnppc -lnppif -lnppig -lnppidei -lfreeimage -ltiff
+
+SRC_DIR   := src
+OBJ_DIR   := build
+BIN_DIR   := bin
+TARGET    := $(BIN_DIR)/cuda_batch_processor
+
+CPP_SRCS  := $(SRC_DIR)/main.cc $(SRC_DIR)/image_io.cc $(SRC_DIR)/cpu_reference.cc
+CU_SRCS   := $(SRC_DIR)/gpu_pipeline.cu
+
+CPP_OBJS  := $(patsubst $(SRC_DIR)/%.cc,$(OBJ_DIR)/%.o,$(CPP_SRCS))
+CU_OBJS   := $(patsubst $(SRC_DIR)/%.cu,$(OBJ_DIR)/%.o,$(CU_SRCS))
+OBJS      := $(CPP_OBJS) $(CU_OBJS)
+
+.PHONY: all clean run benchmark help
+
 all: $(TARGET)
 
-# Rule for building the target executable
-$(TARGET): $(SRC)
-	mkdir -p $(BIN_DIR)
-	$(NVCC) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LDFLAGS)
+$(TARGET): $(OBJS)
+	@mkdir -p $(BIN_DIR)
+	$(CXX) $(OBJS) -o $@ $(LDFLAGS)
 
-# Clean up
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cc
+	@mkdir -p $(OBJ_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cu
+	@mkdir -p $(OBJ_DIR)
+	$(NVCC) $(NVCCFLAGS) -c $< -o $@
+
+run: $(TARGET)
+	./run.sh
+
+benchmark: $(TARGET)
+	./$(TARGET) --input data --output results --mode full --streams 4 --benchmark --verify
+
 clean:
-	rm -rf $(BIN_DIR)/*
+	rm -rf $(OBJ_DIR) $(BIN_DIR)/cuda_batch_processor
 
-# Help command
 help:
-	@echo "Available make commands:"
-	@echo "  make        - Build the project."
-	@echo "  make clean  - Clean up the build files."
-	@echo "  make help   - Display this help message."
+	@echo "Available make targets:"
+	@echo "  make            - Build $(TARGET)"
+	@echo "  make run        - Build and execute full batch run via ./run.sh"
+	@echo "  make benchmark  - Build and run full batch with CPU vs GPU verification"
+	@echo "  make clean      - Remove build artifacts and binary"
